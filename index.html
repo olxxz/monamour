@@ -759,7 +759,7 @@ function guiar(dt){const v=voo;v.t=Math.min(1,v.t+dt/v.d);const t=v.t,e=t*t*t*(t
 function atualizarBolas(dt,b){const vai=dado.foco!=='vem';
   for(const o of bolas){const alvoT=o===focada?1:0;o.t=lim(o.t+(alvoT?1:-1)*dt/(calmo?.01:vai?(o===focada?1.8:.8):1.05));const e=o.t*o.t*o.t*(o.t*(o.t*6-15)+10);
     q1.copy(arv.quaternion);v1.copy(o.p).applyQuaternion(q1);v1.y+=SOBE;const kd=Math.max(0,(o.p.y-3.7)/2.4)**2;v1.x+=b*kd;{let a=ang+o.a;a=Math.atan2(Math.sin(a),Math.cos(a));q1.setFromAxisAngle(EY,a*.72)}const bal=calmo?0:Math.sin(tempo*.9+o.fase)*.03*(1-e)-lim(vel*.035,-.16,.16)*(1-e),br_=o.r*GANCHO;q1.premultiply(q2.setFromAxisAngle(EZ,bal));v1.x+=Math.sin(bal)*br_;v1.y+=(1-Math.cos(bal))*br_;
-    let r=o.r*(1+(sobre===o?.05:0));const fr=layerFoco(o,vai?(e>.62?e:0):e);
+    let r=o.r;const fr=layerFoco(o,vai?(e>.62?e:0):e);
     if(e>0&&!vai){const D=4.2,hh=Math.tan(16*PI/180)*D,R0=Math.min(hh*.74,hh*W/H*.87);v2.set(0,hh*.07,-D).applyMatrix4(cam.matrixWorld);v1.lerp(v2,e);v1.addScaledVector(v2.set(0,1,0),Math.sin(e*PI)*.25);
       q2.copy(cam.quaternion).multiply(new T.Quaternion().setFromEuler(new T.Euler(sy*.10,sx*.16+puxa*.0016,0)));if(q1.dot(q2)<0)q2.set(-q2.x,-q2.y,-q2.z,-q2.w);q1.slerp(q2,e);r=mist(r,R0,e)}
     o.g.position.copy(v1);o.g.quaternion.copy(q1);o.g.scale.setScalar(r);o.g.updateMatrixWorld();
