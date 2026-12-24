@@ -602,7 +602,7 @@ let voo=null;
 function poseBola(o){const h=Math.tan(16*PI/180),p=W/H,D=o.r/Math.min(h*.62,h*p*.86),z=Math.hypot(o.p.x,o.p.z),q=V(0,o.p.y+SOBE,z),kd=-D*h*(p>1?.17:.06);return[V(sx*.05*o.r,q.y-kd+sy*-.05*o.r,z+D),V(0,q.y-kd,z)]}
 // Passeio pela sala: a câmera chega perto da estante ou da lareira
 let lugar=null,panX=0,panY=0;
-function poseLugar(){const hv=Math.tan(16*PI/180),p=W/H,[x,y,z,w,h]=lugar==='livros'?[-8.15,2.47,-3.3,1.2,2.6]:[-4.7,2.0,-3.45,1.8,2.1],d=Math.max(h/hv,w/(hv*p))*zoom,f=1-Math.min(1,zoom),X=x+lim(panX,-w*f,w*f),Y=y+lim(panY,-h*f,h*f);return[V(X+sx*.12,Y-sy*.08,z+d),V(X,Y,z)]}
+function poseLugar(){const hv=Math.tan(16*PI/180),p=W/H,[x,y,z,w,h]=lugar==='livros'?[-8.15,2.47,-3.3,1.2,2.6]:[-4.7,2.0,-3.45,1.8,2.1],d=Math.max(h/hv,w/(hv*p))*zoom,f=1-Math.min(1,zoom),x0=lugar==='livros'?-9.78+d*hv*p:-99,/* não mostra a parede vazia à esquerda da estante */X=Math.max(x0,Math.max(x,x0)+lim(panX,-w*f,w*f)),Y=y+lim(panY,-h*f,h*f);return[V(X+sx*.12,Y-sy*.08,z+d),V(X,Y,z)]}
 const poseLivre=()=>lugar?poseLugar():poseArvore();
 function ir(l){if(modo!=='arvore'||cartaAberta||l===lugar)return;if(focada)focar(null);voar(null);lugar=l;zoom=1;panX=panY=0;vel=0;ultimoToque=tempo;mostrarNav()}
 function voar(o){const l=V(0,0,-1).applyQuaternion(cam.quaternion).multiplyScalar(voo?.o?3:cam.position.z).add(cam.position);
