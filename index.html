@@ -311,7 +311,9 @@ function criarEstante(){
     const map=semSorte(()=>pintura(H1,W1,(x,w,h)=>{x.fillStyle=cor;x.fillRect(0,0,w,h);for(let k=0;k<1500;k++){x.globalAlpha=R(.05);x.fillStyle=R()<.5?'#000':'#fff';x.fillRect(R(w),R(h),R(3),R(9))}x.globalAlpha=1;x.fillStyle='#f0c868';
       for(const [y,a] of[[26,9],[46,4],[h-35,9],[h-50,4]])x.fillRect(0,y,w,a);
       x.translate(w/2,h/2);x.rotate(PI/2);x.textAlign='center';x.textBaseline='middle';let z=w*.62;do x.font='bold '+z+'px Georgia,"Times New Roman",serif';while(x.measureText(t).width>h-150&&(z-=2)>20);x.fillText(t,0,w*.03)}));
-    const capa=new T.MeshStandardMaterial({color:cor,roughness:.6,envMapIntensity:.55}),lomb=new T.MeshStandardMaterial({map,roughness:.6,envMapIntensity:.55}),k=new T.Mesh(g,[capa,capa,capa,capa,lomb,capa]);k.applyMatrix4(m);k.castShadow=k.receiveShadow=true;c.add(k)};
+    // os frisos dourados dão a volta e continuam nas duas capas
+    const friso=semSorte(()=>pintura(64,W1,(x,w,h)=>{x.fillStyle=cor;x.fillRect(0,0,w,h);x.fillStyle='#f0c868';for(const [y,a] of[[26,9],[46,4],[h-35,9],[h-50,4]])x.fillRect(0,y,w,a)}));
+    const capa=new T.MeshStandardMaterial({color:cor,roughness:.6,envMapIntensity:.55}),lado=new T.MeshStandardMaterial({map:friso,roughness:.6,envMapIntensity:.55}),lomb=new T.MeshStandardMaterial({map,roughness:.6,envMapIntensity:.55}),k=new T.Mesh(g,[lado,lado,capa,capa,lomb,capa]);k.applyMatrix4(m);k.castShadow=k.receiveShadow=true;c.add(k)};
   const lisos=(x,y,l)=>{for(const [n,w,h] of l){livros[n].l.push(M4(x+w/2,y+h/2,.12,0,0,0,w*.97,h,.8));x+=w+.004}};
   const emFila=(x,y,l)=>{for(const [id,w,h] of l){intitulado(id,M4(x+w/2,y+h/2,.12,0,0,0,w*.97,h,.8),w,h);x+=w+.004}return x};
   const empilha=(x,y,l,comp=1.1)=>{l.forEach(([id,t],i)=>{intitulado(id,M4(x+(i%2?.02:-.02),y+t/2,.14,0,i%2?.03:-.03,PI/2,t*.98,comp,.78),t,comp);y+=t});return y};
