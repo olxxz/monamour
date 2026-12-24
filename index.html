@@ -257,14 +257,28 @@ function criarArvore(chave,o={}){
   if(varas.length){const v=malha(junta(varas),dobravel(new T.MeshStandardMaterial({vertexColors:true,roughness:.95}),{...u,neve:{value:0}}));g.add(v)}
   for(let i=0;i<34*qt+8;i++){const a=i*2.4,y=5.35+i/(34*qt+8)*.5;M.push(new T.Matrix4().compose(V(0,y,0),baseZ(V(Math.sin(a)*.55,1.0,Math.cos(a)*.55),0),V(.62,.62,.62)));C.push(E.cor.map(c=>c*R(.8,1.15)))}
   const im=new T.InstancedMesh(RAMO,u.matRamo,M.length);M.forEach((m,i)=>{im.setMatrixAt(i,m);im.setColorAt(i,k.setRGB(...C[i]))});im.castShadow=im.receiveShadow=true;im.frustumCulled=false;g.add(im);
+  // cada raminho vira um segmento (base e ponta), para prender os enfeites nele e nada ficar no ar
+  const nr=M.length,sg=new Float32Array(nr*6);{const a=V(),b=V();M.forEach((m,i)=>{a.set(0,0,.05).applyMatrix4(m);b.set(0,0,.40).applyMatrix4(m);sg.set([a.x,a.y,a.z,b.x-a.x,b.y-a.y,b.z-a.z],i*6)})}
+  const perto=(p,t0=0)=>{let dm=1e9,q=null;for(let i=0,j=0;i<nr;i++,j+=6){const x=p.x-sg[j],y=p.y-sg[j+1],z=p.z-sg[j+2],u=sg[j+3],v=sg[j+4],w=sg[j+5],t=lim((x*u+y*v+z*w)/(u*u+v*v+w*w),t0,1),d=(x-u*t)**2+(y-v*t)**2+(z-w*t)**2;if(d<dm){dm=d;q=[j,t]}}const [j,t]=q;return V(sg[j]+sg[j+3]*t,sg[j+1]+sg[j+4]*t,sg[j+2]+sg[j+5]*t)};
+  // bola pendurada: procura por perto a ponta de ramo em que menos raminhos atravessam a bola
+  const pendura=(p,s)=>{const al=V(p.x,p.y+s*1.42,p.z),cs=[];for(let j=0;j<nr*6;j+=6)for(const t of[.7,1]){const x=sg[j]+sg[j+3]*t,y=sg[j+1]+sg[j+4]*t,z=sg[j+2]+sg[j+5]*t,d=Math.hypot(x-al.x,(y-al.y)*1.2,z-al.z);if(d<.5)cs.push([d,x,y,z])}cs.sort((a,b)=>a[0]-b[0]);let m=null;
+    for(const [d,x,y,z] of cs.slice(0,60)){const cy=y-s*1.42,rc=Math.hypot(x,z);if(!livre(V(x,cy,z),s+.05)||feitas.some(f=>Math.hypot(f[0]-x,f[1]-cy,f[2]-z)<f[3]+s+.03))continue;let c=d*3;for(let j=0;j<nr*6;j+=6){const X=x-sg[j],Y=cy-sg[j+1],Z=z-sg[j+2];if(X*X+Y*Y+Z*Z>.7)continue;const u=sg[j+3],v=sg[j+4],w=sg[j+5],t=lim((X*u+Y*v+Z*w)/(u*u+v*v+w*w)),e=Math.hypot(X-u*t,Y-v*t,Z-w*t);if(e<s*.95){const px=sg[j]+u,pz=sg[j+2]+w;c+=(1-e/s)*(Math.hypot(px,pz)>rc+s*.5?1.6:.25)}}if(!m||c<m[0])m=[c,x,cy,z]}
+    if(!m)return null;const f=[m[1],m[2],m[3],s];feitas.push(f);return f};
+  const feitas=[];
   // enfeites menores, luzinhas e cordão de contas
   const livre=(p,f)=>!pb.some(b=>p.distanceTo(b.p)<b.r+f);
-  E.bolas.forEach((cor,j)=>{const m=dobravel(mat(cor,j===1?.16:.24,{metalness:.82,envMapIntensity:1.5}),{...u,neve:{value:0}}),l=[];for(let i=0;i<30*Math.max(.6,qe);i++){const y=mist(.55,5.2,Math.pow(R(),1.25)),a=R(2*PI),r=raio(y)*R(.8,.98),p=V(Math.sin(a)*r,y-.04,Math.cos(a)*r),s=R(.07,.125)*mist(1.1,.7,y/ALT)/gr;if(livre(p,s+.08))l.push(M4(p.x,p.y,p.z,0,0,0,s))}
+  E.bolas.forEach((cor,j)=>{const m=dobravel(mat(cor,j===1?.16:.24,{metalness:.82,envMapIntensity:1.5}),{...u,neve:{value:0}}),l=[];for(let i=0;i<30*Math.max(.6,qe);i++){const y=mist(.55,5.2,Math.pow(R(),1.25)),a=R(2*PI),r=raio(y)*R(.8,.98),p=V(Math.sin(a)*r,y-.04,Math.cos(a)*r),s=R(.07,.125)*mist(1.1,.7,y/ALT)/gr;const f=pendura(p,s);if(f)l.push(M4(f[0],f[1],f[2],0,0,0,s))}
     const im=new T.InstancedMesh(new T.SphereGeometry(1,22,16),m,l.length);l.forEach((x,i)=>im.setMatrixAt(i,x));im.castShadow=true;im.frustumCulled=false;g.add(im)});
+  {const cp=new T.InstancedMesh(junta([[new T.CylinderGeometry(.2,.23,.2,14),'#fff',M4(0,1.05,0)],[new T.TorusGeometry(.1,.032,6,14),'#fff',M4(0,1.24,0)]]),dobravel(mat('#d9a94e',.25,{metalness:1}),{...u,neve:{value:0}}),feitas.length);feitas.forEach((f,i)=>cp.setMatrixAt(i,M4(f[0],f[1],f[2],0,i*1.3,0,f[3])));cp.frustumCulled=false;g.add(cp)}
   const nl=Math.round(E.luzes*Math.max(.35,qe)),ll=[];
-  for(let i=0;i<nl;i++){let y,a,r;if(E.espiral&&i<nl*.62){const t=i/(nl*.62);y=mist(.45,5.7,Math.pow(t,.8));a=t*2*PI*6.5+R(-.03,.03);r=raio(y)*1.0+.06;y+=R(-.05,.05)}else{y=mist(.4,5.7,Math.pow(R(),1.4));a=R(2*PI);r=raio(y)*R(.66,1.02)}const p=V(Math.sin(a)*r,y,Math.cos(a)*r);if(livre(p,.05))ll.push(M4(p.x,p.y,p.z,0,0,0,R(.018,.031)/gr))}
+  for(let i=0;i<nl;i++){let y,a,r;if(E.espiral&&i<nl*.62){const t=i/(nl*.62);y=mist(.45,5.7,Math.pow(t,.8));a=t*2*PI*6.5+R(-.03,.03);r=raio(y)*1.0+.06;y+=R(-.05,.05)}else{y=mist(.4,5.7,Math.pow(R(),1.4));a=R(2*PI);r=raio(y)*R(.66,1.02)}const p=perto(V(Math.sin(a)*r,y,Math.cos(a)*r)),t=R(.018,.031)/gr,h=Math.hypot(p.x,p.z)||1;p.x+=p.x/h*.062;p.z+=p.z/h*.062;p.y+=.03;if(livre(p,.05)&&!feitas.some(f=>Math.hypot(f[0]-p.x,f[1]-p.y,f[2]-p.z)<f[3]+t))ll.push(M4(p.x,p.y,p.z,0,0,0,t))}
   const lm=dobravel(new T.MeshStandardMaterial({color:'#000',emissive:E.luz,emissiveIntensity:E.forca,roughness:1}),{...u,neve:{value:0}}),li=new T.InstancedMesh(new T.SphereGeometry(1,8,6),lm,ll.length);ll.forEach((x,i)=>li.setMatrixAt(i,x));li.frustumCulled=false;g.add(li);
-  if(!E.espiral){const cm=dobravel(mat(E.contas,.22,{metalness:1}),{...u,neve:{value:0}}),cl=[],n=Math.round(520*Math.max(.4,qe));for(let i=0;i<n;i++){const t=i/n,y0=mist(.5,5.55,Math.pow(t,.85)),v=t*2*PI*6,y=y0-.1*Math.abs(Math.sin(v*3.5)),r=raio(y0)*.97+.05,p=V(Math.sin(v)*r,y,Math.cos(v)*r);if(livre(p,.03))cl.push(M4(p.x,p.y,p.z,0,0,0,.021/gr))}const c=new T.InstancedMesh(new T.SphereGeometry(1,8,6),cm,cl.length);cl.forEach((x,i)=>c.setMatrixAt(i,x));c.frustumCulled=false;g.add(c)}
+  if(!E.espiral){const cm=dobravel(mat(E.contas,.22,{metalness:1}),{...u,neve:{value:0}}),cl=[],n=Math.round(520*Math.max(.4,qe));
+    // o cordão apoia de ramo em ramo e faz uma barriguinha entre um apoio e outro
+    const ap=[],na=92;for(let i=0;i<=na;i++){const t=i/na,y=mist(1.0,5.5,Math.pow(t,.9)),v=t*2*PI*6,r=raio(y)*.95,q=perto(V(Math.sin(v)*r,y,Math.cos(v)*r),.35),h=Math.hypot(q.x,q.z)||1;q.x+=q.x/h*.03;q.z+=q.z/h*.03;q.y+=.03;ap.push(q)}
+    let tot=0;const ds=ap.slice(1).map((q,i)=>{const d=q.distanceTo(ap[i]);tot+=d;return d}),pa=tot/n;let resto=0;
+    ds.forEach((d,i)=>{for(;resto<d;resto+=pa){const t=resto/d,p=ap[i].clone().lerp(ap[i+1],t);p.y-=4*t*(1-t)*Math.min(.07,d*.14);const h=Math.hypot(p.x,p.z)||1,k=4*t*(1-t)*d*d/(8*Math.max(.4,h));p.x+=p.x/h*k;p.z+=p.z/h*k;if(livre(p,.03)&&!feitas.some(f=>Math.hypot(f[0]-p.x,f[1]-p.y,f[2]-p.z)<f[3]+.02))cl.push(M4(p.x,p.y,p.z,0,0,0,.021/gr))}resto-=d});
+    const c=new T.InstancedMesh(new T.SphereGeometry(1,8,6),cm,cl.length);cl.forEach((x,i)=>c.setMatrixAt(i,x));c.frustumCulled=false;g.add(c)}
   // estrela
   const s=new T.Group(),me=new T.MeshStandardMaterial({color:'#ffcf6b',metalness:.75,roughness:.3,flatShading:true,emissive:'#ff9c2a',emissiveIntensity:.3,vertexColors:true,side:T.DoubleSide});
   const e=malha(ESTRELA,me,0,.36,0);s.add(e);s.add(malha(new T.ConeGeometry(.06,.24,10),OURO,0,-.03,0));
@@ -564,7 +578,7 @@ function dentroDoGlobo(ambiente){const c=new T.Scene();const us=[];
 const tela=$('tela');let rd;
 try{rd=new T.WebGLRenderer({canvas:tela,antialias:false,powerPreference:'high-performance'})}catch(e){$('abertura').textContent='Este navegador não conseguiu abrir a cena em 3D. Tente em outro navegador ou no computador.';throw e}
 rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFShadowMap;rd.autoClear=false;rd.info.autoReset=false;
-const cam=new T.PerspectiveCamera(32,1,.35,200);let W=1,H=1,escala=leve?.74:1,podeSubir=leve;/* no celular começa mais leve e fica nítido assim que a página engrena */
+const cam=new T.PerspectiveCamera(32,1,.35,200);let W=1,H=1,escala=leve?.85:1,podeSubir=leve;/* no celular começa mais leve e fica nítido assim que a página engrena */
 const PX=new T.Mesh(new T.PlaneGeometry(2,2)),cenaPX=new T.Scene(),camPX=new T.OrthographicCamera(-1,1,1,-1,0,1);cenaPX.add(PX);PX.frustumCulled=false;
 const passe=(fs,u)=>new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:u,vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'varying vec2 u;'+fs});
 const pDesce=passe('uniform sampler2D a;uniform vec2 p;uniform float um;vec4 l(vec2 q){vec3 c=texture2D(a,q).rgb;float m=max(c.r,max(c.g,c.b));if(!(m>=0.&&m<6e4))c=vec3(0.);c=clamp(c,0.,12.);m=max(c.r,max(c.g,c.b));float w=mix(1.,1./(1.+m*.35),um);return vec4(c*w,w);}void main(){vec4 s=l(u)*4.+l(u+p)+l(u-p)+l(u+vec2(p.x,-p.y))+l(u-vec2(p.x,-p.y));gl_FragColor=vec4(s.rgb/s.a,1.);}',{um:{value:0},a:{value:null},p:{value:new T.Vector2()}});
@@ -579,7 +593,7 @@ let remedir=false;function medir(){remedir=false;W=innerWidth;H=innerHeight;let 
 function quad(m,r){PX.material=m;rd.setRenderTarget(r);rd.render(cenaPX,camPX)}
 // Sombras congeladas: só são refeitas quando algo que faz sombra se mexeu de verdade
 const sombraDe=new WeakMap();let refeitas=0;
-function sombra(c){const casa=c===mundo.c,d=arv.userData.u.dobra.value,n=[ang/(casa?.006:.02),d.x/.006,d.y/.006,casa?0:est.G.rotation.z/.004,casa?0:est.mini.rotation.y/.02,casa?0:est.hs[1].eixo.rotation.z/.02,casa?focoT/.04:0],o=[modo,focada,!!troca],a=sombraDe.get(c);
+function sombra(c){const casa=c===mundo.c,d=arv.userData.u.dobra.value,n=[ang/(casa?(lugar?.006:1e-5):.008),d.x/.006,d.y/.006,casa?0:est.G.rotation.z/.004,casa?0:est.mini.rotation.y/.02,casa?0:est.hs[1].eixo.rotation.z/.02,casa?focoT/.04:0],o=[modo,focada,!!troca],a=sombraDe.get(c);
   const muda=!a||o.some((v,i)=>v!==a.o[i])||n.some((v,i)=>Math.abs(v-a.n[i])>=1)||(a.anda&&n.some((v,i)=>v!==a.n[i])&&tempo-a.t>.25);
   if(muda){sombraDe.set(c,{n,o,t:tempo,anda:true});refeitas++}rd.shadowMap.needsUpdate=muda}
 function desenhar(cena,foco,exp,troca){rd.info.reset();rd.shadowMap.autoUpdate=false;sombra(cena);rd.setRenderTarget(rt);rd.clear();cam.layers.set(0);rd.render(cena,cam);
@@ -651,7 +665,7 @@ function quadroArvore(dt){entrou+=dt;const ee=calmo?1:1-Math.pow(1-lim(entrou/3.
   if(voo)guiar(dt);arv.rotation.y=ang;
   // a ponta balança de tempos em tempos, com a estrela
   if(!calmo&&!cartaAberta&&!focada&&entrou>3.4&&tempo-tDobra>(cartaLida?16:6.2))tDobra=tempo;
-  const td=tempo-tDobra;let b=td<5?.82*Math.sin(td*4.6)*Math.exp(-td*.92)*suave(0,.25,td):0;if(cartaAberta)b=0;b+=lim(vel*.02,-.12,.12);dobraArvore(arv,b,ang);
+  const td=tempo-tDobra;let b=td<5?.615*Math.sin(td*4.6)*Math.exp(-td*.92)*suave(0,.25,td):0;if(cartaAberta)b=0;b+=lim(vel*.015,-.09,.09);dobraArvore(arv,b,ang);
   const br=Math.exp(-td*.8)*(td<5?1:0);arv.userData.matEstrela.emissiveIntensity=.22+br*.8+(sobre==='estrela'?.7:0);arv.userData.halo.material.opacity=.55+br*.45;
   // câmera
   const p=W/H,hv=Math.tan(16*PI/180),d=Math.max(4.22/hv,2.62/(hv*p))*zoom;focoT=lim(focoT+(focada?1:-1)*dt/(calmo?.2:1.05));const fc=focoT*focoT*(3-2*focoT);
@@ -689,7 +703,7 @@ function passo(dt){tempo+=dt;FOGO.uniforms.uT.value=tempo;const s=1-Math.exp(-dt
 let ant=0,lento=0,qtd=0;
 function laco_(t){requestAnimationFrame(laco_);const bruto=(t-ant)/1000;ant=t;const dt=Math.min(.05,bruto||.016);if(remedir)medir();desenhar(...passo(dt));
   // aparelho lento: reduz a resolução aos poucos
-  if(bruto<.12&&!document.hidden){qtd++;lento+=bruto;if(qtd===50){const m=lento/50;if(m>.030&&escala>.7){escala=Math.max(.7,escala*.86);remedir=true;if(escala>.75)podeSubir=false}else if(podeSubir&&m<.024&&!(modo==='estante'&&abrindo>0)&&!voo){escala=1;podeSubir=false;remedir=true}qtd=lento=0}}}
+  if(bruto<.12&&!document.hidden){qtd++;lento+=bruto;if(qtd===50){const m=lento/50;if(m>.030&&escala>.7){escala=Math.max(.7,escala*.86);remedir=true;podeSubir=false}else if(podeSubir&&m<=.030&&!(modo==='estante'&&abrindo>0)&&!voo){escala=1;podeSubir=false;remedir=true}qtd=lento=0}}}
 
 /* ---------- toque, arraste e teclado ---------- */
 let arrasta=null,puxa=0;const dedos=new Map();let pinca=0;
