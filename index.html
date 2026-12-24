@@ -292,13 +292,29 @@ function exemplo(i){i=(i+Math.floor(i/8)*3)%8+(i>7?8:0);const [a,b,s,tipo]=CENAS
 /* ---------- estante com o globo ---------- */
 // montinho de neve no pé da árvore, igual na sala e dentro do globo
 function montinhoDeNeve(cor='#e9ddcd'){const sg=new T.ConeGeometry(1.55,.5,90,6,true),sp=sg.attributes.position;for(let i=0;i<sp.count;i++){const x=sp.getX(i),z=sp.getZ(i),r=Math.hypot(x,z),k=1+.05*Math.sin(Math.atan2(z,x)*16)*r/1.55;sp.setX(i,x*k);sp.setZ(i,z*k)}sg.computeVertexNormals();return malha(sg,mat(cor,1,{side:T.DoubleSide}),0,.27)}
+// Laço grande da estante: fita com largura de verdade, abas ocas, pontas em V e nada atravessando nada
+function lacoNobre(cor,e=1){const g=new T.Group(),map=pintura(64,128,(x,w,h)=>{x.fillStyle=cor;x.fillRect(0,0,w,h);x.fillStyle='#e2b45c';x.fillRect(0,5,w,6);x.fillRect(0,h-11,w,6)}),m=new T.MeshStandardMaterial({map,roughness:.55,side:T.DoubleSide,envMapIntensity:.7});
+  const faixa=(n,f)=>{const q=12,ps=[],uv=[],ix=[];for(let i=0;i<=n;i++)for(let j=0;j<=q;j++){ps.push(...f(i/n,j/q*2-1));uv.push(i/n*4,j/q);if(i<n&&j<q){const a=i*(q+1)+j,b=a+q+1;ix.push(a,b,a+1,a+1,b,b+1)}}const k=new T.BufferGeometry();k.setAttribute('position',new T.Float32BufferAttribute(ps,3));k.setAttribute('uv',new T.Float32BufferAttribute(uv,2));k.setIndex(ix);k.computeVertexNormals();return malha(k,m)};
+  for(const s of[-1,1]){
+    // aba: sai pela frente do nó, dobra na ponta e volta por trás, um pouco mais alta
+    g.add(faixa(56,(t,v)=>{const a=t*2*PI,ab=(1-Math.cos(a))/2,la=mist(.055,.165,Math.pow(ab,.75)),fr=Math.sin(a),pr=.012*Math.cos(v*9)*(1-ab);return[s*(.02+.58*ab-.03*v*v*ab),.13*ab-.075*fr*ab-.03*fr+v*la*(1-.12*fr),.03+.15*fr*Math.pow(ab,.35)+pr+.03*ab]}));
+    // ponta: cai por trás das abas, ondulando, com corte em V
+    g.add(faixa(40,(t,v)=>{const la=mist(.04,.1,Math.min(1,t*2.2)),y=-.03-.66*t+(t>.9?(t-.9)*10*.075*(1-Math.abs(v)):0);return[s*(.02+.25*Math.pow(t,.85)+.025*Math.sin(t*5))+v*la,y+s*v*la*.32,-.075+.05*Math.sin(t*6.5+s*.5)*t-.012*Math.cos(v*8)*(1-t)]}))}
+  const no=new T.SphereGeometry(1,32,24),q=no.attributes.position;for(let i=0;i<q.count;i++){const x=q.getX(i),y=q.getY(i),k=1+.05*Math.cos(x*14)*(1-y*y);q.setXYZ(i,Math.sign(x)*Math.pow(Math.abs(x),.8)*.078*k,Math.sign(y)*Math.pow(Math.abs(y),.75)*.092,q.getZ(i)*.085*k+.045)}no.computeVertexNormals();
+  g.add(malha(no,mat(cor,.5)));g.scale.setScalar(e);return g}
 function criarEstante(){
   const c=new T.Scene();c.background=new T.Color('#120709');c.fog=new T.Fog('#120709',9,20);const an=[];
   const mw=new T.MeshStandardMaterial({map:madeira('#6f4a30','#2a170d'),roughness:.55}),mf=new T.MeshStandardMaterial({map:madeira('#5a3c2a','#22130c'),roughness:.85});
   const X=[-8.2,-5.9,-3.6,-1.35,1.35,3.6,5.9,8.2],Y=[-7.1,-5.1,-3.05,-1,1.55,3.6,5.6,7.6];
   c.add(malha(new T.PlaneGeometry(18,16),mf,0,0,-.62));
-  Y.forEach(y=>{const b=malha(bloco(17,.12,1.3,.025),mw,0,y-.06,0);c.add(b)});
-  X.forEach((x,i)=>{for(let j=0;j<Y.length-1;j++){c.add(malha(bloco(.12,Y[j+1]-Y[j],1.24,.02),mw,x,(Y[j]+Y[j+1])/2-.06,-.02))}});
+  Y.slice(4).forEach(y=>c.add(malha(bloco(17,.12,1.3,.025),mw,0,y-.06,0)));
+  // tampo mais fundo (o globo cabe inteiro nele) e, embaixo, armário fechado com gavetas e portas
+  c.add(malha(bloco(17,.12,1.74,.03),mw,0,Y[3]-.06,.22),malha(bloco(17,.07,1.62,.03),mw,0,Y[3]-.155,.2),malha(new T.PlaneGeometry(17,6),mf,0,Y[3]-3.15,.86));
+  {const esc=mat('#1c0d07',.9),pux=(x,y)=>c.add(malha(new T.SphereGeometry(.045,18,14),LATAO,x,y,1.03),malha(new T.CylinderGeometry(.018,.03,.07,12).rotateX(PI/2),LATAO,x,y,.975));
+  const frente=(x,y,w,h)=>{c.add(malha(bloco(w,h,.08,.018),mw,x,y,.89),malha(bloco(w-.2,h-.2,.02,.006),esc,x,y,.925),malha(bloco(w-.25,h-.25,.05,.022),mw,x,y,.925))};
+  for(let i=1;i<X.length-2;i++){const l=X[i+1]-X[i],m=(X[i]+X[i+1])/2,y=Y[3]-.19;c.add(malha(bloco(.13,6,.1,.02),mw,X[i],y-3,.9));if(i===X.length-3)c.add(malha(bloco(.13,6,.1,.02),mw,X[i+1],y-3,.9));
+    const w=(l-.19)/2;for(const s of[-1,1]){const x=m+s*(w/2+.01);frente(x,y-.29,w,.5);pux(x,y-.29);frente(x,y-1.76,w,2.36);pux(m+s*.09,y-1.3)}}}
+  X.forEach((x,i)=>{for(let j=3;j<Y.length-1;j++){c.add(malha(bloco(.12,Y[j+1]-Y[j],1.24,.02),mw,x,(Y[j]+Y[j+1])/2-.06,-.02))}});
   // livros
   const cores=['#6e1c26','#1f3d3a','#23304f','#8a5a24','#3e2a4a','#a08a63','#4e5b34','#7c3a22','#1d1d28','#9c3540','#34566b','#c2ab84'];
   const g=new T.BoxGeometry(1,1,1,7,1,1);{const p=g.attributes.position;for(let i=0;i<p.count;i++)if(p.getZ(i)>.4)p.setZ(i,.5-.05*(1-Math.cos(p.getX(i)*2.6)))}g.computeVertexNormals();
@@ -323,23 +339,20 @@ function criarEstante(){
   const montinho=(x,y)=>{for(const [n,e,l] of[[2,.14,.95],[7,.12,.9],[1,.13,.82]]){livros[n].l.push(M4(x,y+e/2,.12,0,n*.02-.06,PI/2,e,l,.74));y+=e}};
   const qp=[];
   const quadro=(x,y,e,ry,z=.16)=>{const q=new T.Group();q.add(malha(bloco(.86,1.06,.07,.03),LATAO));const m=new T.MeshBasicMaterial({color:'#bdaaa0'});q.add(malha(new T.PlaneGeometry(.7,.9),m,0,0,.04,{sombra:false}));q.position.set(x,y+.52*e,z);q.rotation.set(-.12,ry,0);q.scale.setScalar(e);c.add(q);qp.push(m)};
-  const casinha=(x,y,e,cor)=>{const q=new T.Group(),lz=pisca('#ffb350',3.2);q.add(malha(bloco(.6,.5,.45,.02),mat(cor,.8),0,.25));const s=new T.Shape();s.moveTo(-.3,0);s.lineTo(.3,0);s.lineTo(0,.36);const f=new T.ExtrudeGeometry(s,{depth:.41,bevelEnabled:false});f.translate(0,.5,-.205);q.add(malha(f,mat(cor,.8)));for(const l of[-1,1])q.add(malha(bloco(.5,.06,.58,.025),mat('#f3f1f0',.9),l*.18,.7,0,{rz:-l*.876}));for(const X of[-.15,.15])q.add(malha(new T.PlaneGeometry(.12,.15),lz,X,.32,.23,{sombra:false}));q.add(malha(new T.PlaneGeometry(.1,.1),lz,0,.6,.215,{sombra:false}));q.position.set(x,y,.15);q.scale.setScalar(e);c.add(q)};
   for(let i=0;i<X.length-1;i++)for(let j=0;j<Y.length-1;j++){const a=X[i]+.08,b=X[i+1]-.08,y=Y[j],h=Y[j+1]-Y[j]-.12,k=i+','+j;
+    if(j<3){semPor(()=>{if(k==='3,2')enche(a,a+.55,y,h);else if(k==='2,2')enche(a,b-.7,y,h);else if(k==='4,2')enche(a+.7,b,y,h);else enche(a,R()<.25?b-.6:b,y,h)});continue}
     if(k==='3,3'){if(emPe){quadro(-.96,y,.72,.2,-.2);quadro(.96,y,.72,-.2,-.2)}continue}
     if(k==='2,3'){if(emPe)enche(a,a+.95,y,h);else{semPor(()=>enche(a,a+.95,y,h));lisos(a+.03,y,[[4,.21,1.6],[6,.19,1.52]]);emFila(a+.438,y,[['lei',.25,1.74],['bela',.24,1.56]])}if(emPe)montinho(-2.0,y);else quadro(-2.05,y,1.15,.22);const v=vela(.5,.09);v.position.set(-2.72,y,.3);c.add(v);an.push(v)}
-    else if(k==='4,3'){if(emPe)enche(b-.85,b,y,h);else{semPor(()=>enche(b-.85,b,y,h));const x=emFila(b-.83,y,[['vivaldi',.23,1.72]]);lisos(x,y,[[2,.2,1.52],[7,.17,1.6],[4,.18,1.46]])}let t;if(emPe)t=pilha(2.02,y,4);else{semPor(()=>pilha(2.02,y,4));t=empilha(2.02,y,[['proverbios',.2],['timoteo',.2],['advogada',.21]],1.16)}if(emPe)casinha(2.02,t,.95,'#3f6676');else quadro(2.02,t,1.02,-.2)}
+    else if(k==='4,3'){if(emPe)enche(b-.85,b,y,h);else{semPor(()=>enche(b-.85,b,y,h));const x=emFila(b-.83,y,[['vivaldi',.23,1.72]]);lisos(x,y,[[2,.2,1.52],[7,.17,1.6],[4,.18,1.46]])}let t;if(emPe)t=pilha(2.02,y,4);else{semPor(()=>pilha(2.02,y,4));t=empilha(2.02,y,[['proverbios',.2],['timoteo',.2],['advogada',.21]],1.16)}if(!emPe)quadro(2.02,t,1.02,-.2)}
     else if(k==='3,4'){let t;if(!emPe){enche(a,a+.8,y,h);enche(b-.62,b,y,h);t=pilha(.12,y,3)}else{semPor(()=>{enche(a,a+.8,y,h);enche(b-.62,b,y,h);pilha(.12,y,3)});lisos(a+.01,y,[[6,.15,1.02]]);emFila(a+.164,y,[['lei',.23,.98],['bela',.22,.88]]);emFila(b-.7,y,[['proverbios',.22,.88],['timoteo',.23,.98]]);lisos(b-.242,y,[[2,.22,1.06]]);[[5,.13,1.1],[10,.12,1.04]].reduce((yy,[n,e,l])=>{livros[n].l.push(M4(-.03,yy+e/2,.12,0,.04,PI/2,e,l,.76));return yy+e},y);t=empilha(-.05,y+.25,[['vivaldi',.2],['advogada',.21]],1.12)}const v=vela(.42,.1,'#b3202c');v.position.set(.1,t,.12);c.add(v);an.push(v)}
-    else if(k==='3,2'){enche(a,a+.55,y,h);const p=caixa(.85,.62,.7,'#7d1a26','#e0b25a');p.position.set(-.1,y,.05);p.rotation.y=.18;c.add(p);const q=caixa(.5,.42,.45,'#1f4a40','#efe3cc');q.position.set(.72,y,.22);q.rotation.y=-.3;c.add(q)}
-    else if(k==='2,4'){enche(a+.95,b,y,h);casinha(-3.0,y,1.35,'#37627a')}
+    else if(k==='2,4'){enche(a+.95,b,y,h);semSorte(()=>enche(a-.02,a+1.0,y,h))}
     else if(k==='4,4'){enche(a,a+1.05,y,h);montinho(3.0,y)}
-    else if(k==='2,2'){enche(a,b-.7,y,h);const v=vela(.7,.1);v.position.set(-1.8,y,.25);c.add(v);an.push(v)}
-    else if(k==='4,2'){enche(a+.7,b,y,h);const p=caixa(.5,.5,.5,'#d8c6a3','#8f1d2b');p.position.set(1.8,y,.15);p.rotation.y=.35;c.add(p)}
     else enche(a,R()<.25?b-.6:b,y,h)}
   livros.forEach(({m,l})=>{const im=new T.InstancedMesh(g,m,l.length);l.forEach((x,i)=>im.setMatrixAt(i,x));im.castShadow=im.receiveShadow=true;c.add(im)});
   // guirlanda no alto do nicho
   const uf={dobra:{value:new T.Vector2()},neve:{value:.12},t:{value:0},cor:[.10,.23,.10]};uf.matRamo=dobravel(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}),uf);
   for(const s of[-1,1]){const pts=[];for(let i=0;i<=8;i++){const t=i/8;pts.push(V(s*t*4.95,1.53-.3*Math.sin(t*PI*2.2)**2,.7))}c.add(festao(pts,50,uf,{esc:.66,luz:7}))}
-  const l1=laco('#a3152a',emPe?1.45:2.1);l1.position.set(0,emPe?1.46:1.5,.95);c.add(l1);
+  const l1=lacoNobre('#a3152a',emPe?.68:.95);l1.position.set(0,emPe?1.45:1.5,1.06);c.add(l1);
   // globo
   const G=new T.Group();G.position.set(0,-1,.12);c.add(G);const rg=.74,cy=1.0;
   const perf=[[0,0],[.74,0],[.78,.04],[.78,.1],[.7,.15],[.66,.2],[.64,.36],[.67,.4],[.64,.45],[.60,.56],[.52,.62],[0,.62]].map(p=>new T.Vector2(...p));
@@ -378,12 +391,17 @@ function livrosAgatha(E){const LAR=2.06,PX=1536/LAR,ALT=.88,CORES=['#6f1d28','#1
       let z=48;F(z);while(c.measureText(l.t).width>cabe&&z>12)F(--z);let lin=[l.t];
       if(z<38){const ps=l.t.split(' ');let m=null;for(let k=1;k<ps.length;k++){const a=ps.slice(0,k).join(' '),b=ps.slice(k).join(' '),v=Math.max(c.measureText(a).width,c.measureText(b).width);if(!m||v<m.v)m={v,l:[a,b]}}if(m){let q=Math.min(38,w*.37);F(q);while(Math.max(...m.l.map(t=>c.measureText(t).width))>cabe)F(--q);if(q>z){z=q;lin=m.l}else F(z)}}
       lin.forEach((t,k)=>c.fillText(t,0,(k-(lin.length-1)/2)*z*1.08+2));c.restore()}});
-    for(const l of med){const cx=l.x+l.w/2-LAR/2,w=l.w*.965,pr=R(-.02,.03);corpo.push([bloco(w,l.h,.3,.012),l.cor,M4(cx,base+l.h/2,.42+pr)]);
-      const b0=pos.length/3;for(let k=0;k<=6;k++){const u=k/6,z=.574+pr+.028*Math.sin(u*PI);for(const v of[0,1]){pos.push(cx+(u-.5)*w,base+v*l.h,z);uv.push((l.x+u*l.w)/LAR,v*l.h/ALT)}if(k<6){const a=b0+k*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}}}
+    for(const l of med){const cx=l.x+l.w/2-LAR/2,w=l.w*.965,pr=R(-.02,.03);corpo.push([bloco(w,l.h,.3,.012),l.cor,M4(cx,base+l.h/2,.11+pr)]);
+      // frisos também nas laterais
+      for(const [a,b] of[[14,4],[23,2]])for(const y of[l.h-(a+b/2)/PX,(a+b/2)/PX])corpo.push([new T.BoxGeometry(w+.003,b/PX,.27),l.t.includes('Expresso')?'#ffd76a':'#eeddb6',M4(cx,base+y,.11+pr)]);
+      const b0=pos.length/3;for(let k=0;k<=6;k++){const u=k/6,z=.264+pr+.028*Math.sin(u*PI);for(const v of[0,1]){pos.push(cx+(u-.5)*w,base+v*l.h,z);uv.push((l.x+u*l.w)/LAR,v*l.h/ALT)}if(k<6){const a=b0+k*2;idx.push(a,a+2,a+1,a+1,a+2,a+3)}}}
     E.add(malha(junta(corpo),new T.MeshStandardMaterial({vertexColors:true,roughness:.7})));
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();
-    E.add(malha(g,new T.MeshStandardMaterial({map,roughness:.62,emissive:'#ffffff',emissiveMap:map,emissiveIntensity:.3}),0,0,0,{sombra:false}))});
-  E.add(malha(bloco(2.56,.12,.84,.03),mat('#3a1d12',.6),0,4.84,.02))}
+    E.add(malha(g,new T.MeshStandardMaterial({map,roughness:.62,emissive:'#ffffff',emissiveMap:map,emissiveIntensity:.4}),0,0,0,{sombra:false}))});
+  // móvel com fundo de verdade: os livros ficam dentro, um dedo atrás da borda
+  const md=mat('#4a2617',.62);for(const s of[-1,1])E.add(malha(bloco(.14,4.8,.76,.02),md,s*1.13,2.4,0));
+  for(let j=0;j<4;j++)E.add(malha(bloco(2.14,.12,.72,.015),md,0,.1+j*1.14,-.01));
+  E.add(malha(bloco(2.14,.17,.72,.015),md,0,4.72,-.01),malha(new T.BoxGeometry(2.14,4.7,.04),mat('#2a130b',.95),0,2.4,-.35),malha(bloco(2.6,.1,.88,.03),md,0,4.85,.03),malha(bloco(2.5,.08,.82,.02),md,0,.04,.02))}
 // Lenha: casca rachada, pontas cortadas com anéis e brasa viva nas fendas
 function lenha(L){const N=256,fendas=[];for(let j=0;j<=9;j++)for(let i=0;i<=8;i++)fendas.push([(i%8)*32+(j%2)*14+((i%8)*37+j*11)%13-6+(i===8?256:0),j*28.5+((i%8)*23+j*17)%15-7]);
   const rede=(c,cor,l,a)=>{c.strokeStyle=cor;c.lineCap='round';for(let j=0;j<9;j++)for(let i=0;i<8;i++){const p=fendas[j*9+i],q=fendas[j*9+i+1],r=fendas[(j+1)*9+i];for(const [k,f] of[[q,.45],[r,1]]){c.globalAlpha=a*f*(.45+.55*Math.abs(Math.sin(i*2.7+j*1.9)));c.lineWidth=l*(.6+.8*Math.abs(Math.sin(i*4.1+j*3.3)));c.beginPath();c.moveTo(p[0],p[1]);c.quadraticCurveTo((p[0]+k[0])/2+5,(p[1]+k[1])/2-4,k[0],k[1]);c.stroke()}}c.globalAlpha=1};
@@ -402,7 +420,7 @@ function lenha(L){const N=256,fendas=[];for(let j=0;j<=9;j++)for(let i=0;i<=8;i+
   L.add(quente,fria);
   for(const [x,y,z,w,h] of[[0,.3,.3,1.9,2.0],[-.42,.32,.4,.95,1.45],[.42,.34,.42,.9,1.6],[.02,.55,.56,.95,1.5],[-.2,.18,.8,.95,.95],[.4,.18,.82,.7,.8],[-.58,.16,.78,.55,.7]]){const f=malha(new T.PlaneGeometry(w,h),FOGO,x,y+h/2-.05,z,{sombra:false});f.receiveShadow=false;f.renderOrder=3;L.add(f)}}
 function nomeNaMeia(q,nome,cor){const cv=document.createElement('canvas');cv.width=512;cv.height=216;const t=new T.CanvasTexture(cv);t.colorSpace=T.SRGBColorSpace;t.anisotropy=16;
-  const des=()=>{const c=cv.getContext('2d');c.clearRect(0,0,512,216);c.fillStyle=c.strokeStyle=cor;c.lineWidth=5;c.lineJoin='round';c.textAlign='center';c.textBaseline='middle';let z=190;do c.font=z+'px "La Belle Aurore",cursive';while(c.measureText(nome).width>440&&(z-=6)>40);c.fillText(nome,256,122);c.strokeText(nome,256,122);t.needsUpdate=true};des();letreiros.push(des);
+  const des=()=>{const c=cv.getContext('2d');c.clearRect(0,0,512,216);c.fillStyle=c.strokeStyle=cor;c.lineWidth=5;c.lineJoin='round';c.textAlign='center';c.textBaseline='middle';let z=190,m;do{c.font=z+'px "La Belle Aurore",cursive';m=c.measureText(nome)}while(m.actualBoundingBoxLeft+m.actualBoundingBoxRight>420&&(z-=4)>40);const X=256+(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,Y=108+(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2;c.fillText(nome,X,Y);c.strokeText(nome,X,Y);t.needsUpdate=true};des();letreiros.push(des);
   q.add(malha(new T.PlaneGeometry(.52,.22),new T.MeshStandardMaterial({map:t,transparent:true,roughness:.9}),0,-.05,.166,{sombra:false}))}
 function sala(){letreiros.length=0;const c=new T.Scene();c.background=new T.Color('#1a0a0c');const vivos=[],us=[];
   const uf={dobra:{value:new T.Vector2()},neve:{value:0},t:{value:0},cor:[.10,.23,.09]};uf.matRamo=dobravel(new T.MeshStandardMaterial({vertexColors:true,roughness:.8,side:T.DoubleSide}),uf);us.push(uf);
@@ -422,13 +440,15 @@ function sala(){letreiros.length=0;const c=new T.Scene();c.background=new T.Colo
   L.add(malha(new T.PlaneGeometry(2.5,2.2),mt,0,1.1,.02));for(const s of[-1,1]){const p=malha(new T.PlaneGeometry(.75,2.2),mt,s*1.19,1.1,.35);p.rotation.y=-s*PI/2;L.add(p)}
   semSorte(()=>lenha(L));
   const lf=new T.PointLight('#ff7a2c',34,13,1.8);lf.position.set(0,.95,1.15);L.add(lf);vivos.push(lf);
-  const pts=[];for(let i=0;i<=10;i++){const t=i/10*2-1;pts.push(V(t*2.12,3.02-.0*t+(Math.abs(t)>.95?-.42:0),.72+(Math.abs(t)>.95?.15:0)))}L.add(festao(pts,44,uf,{esc:.62,luz:9}));
+  const pts=[];for(let i=0;i<=10;i++){const t=i/10*2-1;pts.push(V(t*2.12,3.02-.0*t+(Math.abs(t)>.95?-.42:0),.72+(Math.abs(t)>.95?.15:0)))}festao(pts,44,uf,{esc:.62,luz:9});/* mantém o sorteio */
+  // corre pela beirada da frente e cai nas pontas, sem entrar na madeira
+  {const q=[];for(let i=0;i<=24;i++){const t=i/12-1,f=Math.max(0,Math.abs(t)-.9)*10;q.push(V(t*2.2,3.07-.05*Math.sin((t+1)*PI*2)**2-.5*f*f,1.07+.05*f))}L.add(semSorte(()=>festao(q,58,uf,{esc:.6,luz:9})))}
   [[-1.55,.62],[-1.25,.42],[1.3,.5],[1.6,.72]].forEach(([x,h])=>{const v=vela(h,.075);v.position.set(x,2.95,.2);L.add(v)});
   // meias, uma para cada
   const me=new T.Shape();me.moveTo(-.17,.0);me.lineTo(.17,0);me.lineTo(.17,-.55);me.bezierCurveTo(.2,-.66,.52,-.62,.5,-.84);me.bezierCurveTo(.46,-1.02,.05,-1.0,-.1,-.93);me.bezierCurveTo(-.22,-.85,-.17,-.6,-.17,0);
-  [[-.62,'#a3152a','#f3ebe0','Ruth'],[.35,'#22564c','#f3ebe0','Luiz']].forEach(([x,a,b,nome])=>{const q=new T.Group(),e=new T.ExtrudeGeometry(me,{depth:.08,bevelEnabled:true,bevelSize:.04,bevelThickness:.05,bevelSegments:4});q.add(malha(e,mat(a,.95)));q.add(malha(bloco(.58,.27,.24,.08),mat(b,1),0,-.05,.04));nomeNaMeia(q,nome,a);q.position.set(x,2.62,.82);q.rotation.z=.04;L.add(q)});
+  [[-.62,'#a3152a','#f3ebe0','Ruthe'],[.35,'#22564c','#f3ebe0','Luiz']].forEach(([x,a,b,nome])=>{const q=new T.Group(),e=new T.ExtrudeGeometry(me,{depth:.08,bevelEnabled:true,bevelSize:.04,bevelThickness:.05,bevelSegments:4});q.add(malha(e,mat(a,.95)));q.add(malha(bloco(.58,.27,.24,.08),mat(b,1),0,-.05,.04));nomeNaMeia(q,nome,a);q.position.set(x,2.62,.82);q.rotation.z=.04;L.add(q)});
   // guirlanda redonda sobre a lareira
-  const co=[];for(let i=0;i<=28;i++){const a=i/28*2*PI;co.push(V(Math.sin(a)*.78,4.75+Math.cos(a)*.78,.12))}L.add(festao(co,70,uf,{esc:.68,luz:6}));const lc=laco('#b3182c',2.4);lc.position.set(0,3.98,.36);L.add(lc);
+  const co=[];for(let i=0;i<=28;i++){const a=i/28*2*PI;co.push(V(Math.sin(a)*.78,4.75+Math.cos(a)*.78,.12))}festao(co,70,uf,{esc:.68,luz:6});/* mantém o sorteio do resto da sala */L.add(semSorte(()=>festao(co,120,uf,{esc:.95,luz:8})));const lc=lacoNobre('#b3182c',1.02);lc.position.set(0,3.98,.72);L.add(lc);
   // janela
   const J=new T.Group();J.position.set(4.75,4.1,Z+.08);c.add(J);
   const vista=pintura(768,1024,(x,w,h)=>{let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#0b1736');g.addColorStop(.6,'#2b4a7d');g.addColorStop(1,'#5b7eae');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#fff';for(let i=0;i<130;i++){x.globalAlpha=R(.2,.9);x.beginPath();x.arc(R(w),R(h*.55),R(.6,1.9),0,7);x.fill()}x.globalAlpha=1;g=x.createRadialGradient(540,230,20,540,230,230);g.addColorStop(0,'#fffbe8');g.addColorStop(.23,'#fffbe8');g.addColorStop(.25,'#cfe0ff66');g.addColorStop(1,'#cfe0ff00');x.fillStyle=g;x.fillRect(0,0,w,h);
@@ -438,13 +458,21 @@ function sala(){letreiros.length=0;const c=new T.Scene();c.background=new T.Colo
   J.add(malha(new T.PlaneGeometry(3,4),new T.MeshBasicMaterial({map:vista,color:new T.Color(1.15,1.15,1.15)}),0,0,.0,{sombra:false}));
   const nj=neve(170,[2.9,3.9,.1],{tam:.035,vel:.5});nj.position.set(0,-1.95,.08);J.add(nj);
   const jm=[];for(const s of[-1,1])jm.push([bloco(.2,4.4,.26),'#e6d8c6',M4(s*1.55,0,.13)],[bloco(3.3,.2,.26),'#e6d8c6',M4(0,s*2.1,.13)]);for(const x of[-.5,.5])jm.push([bloco(.06,4,.1,.02),'#e6d8c6',M4(x,0,.13)]);for(const y of[-1,0,1])jm.push([bloco(3,.06,.1,.02),'#e6d8c6',M4(0,y,.13)]);jm.push([bloco(3.7,.14,.6),'#eadccb',M4(0,-2.2,.3)]);J.add(malha(junta(jm),new T.MeshStandardMaterial({vertexColors:true,roughness:.6})));
-  for(const s of[-1,1]){const g=new T.PlaneGeometry(1.15,5.9,60,8),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)/1.15+.5,v=(p.getY(i)+2.95)/5.9;p.setZ(i,Math.sin(u*PI*9)*.11);p.setX(i,p.getX(i)*(.72+.28*Math.abs(v-.34)*1.5))}g.computeVertexNormals();J.add(malha(g,mat('#1f4640',.9,{side:T.DoubleSide}),s*1.85,-.15,.42))}
-  const va=malha(new T.CylinderGeometry(.05,.05,5,12),LATAO,0,2.72,.42);va.rotation.z=PI/2;J.add(va);for(const s of[-1,1])J.add(malha(new T.SphereGeometry(.11,16,12),LATAO,s*2.5,2.72,.42));
-  [[-.9,.45],[.0,.6],[.95,.4]].forEach(([x,h])=>{const v=vela(h,.075);v.position.set(x,-2.13,.38);J.add(v)});
+  // cortinas azuis até o chão, na frente do parapeito e presas por um cordão dourado
+  {const FZ=.8,TOPO=2.72,ALT=6.72,PRE=.4,mc=mat('#23508f',.85,{side:T.DoubleSide});const larg=v=>v>PRE?mist(.5,1.3,Math.pow((v-PRE)/(1-PRE),1.3)):mist(.5,.86,Math.pow((PRE-v)/PRE,.6));
+  for(const s of[-1,1]){const g=new T.PlaneGeometry(1,1,90,40),p=g.attributes.position;for(let i=0;i<p.count;i++){const u=p.getX(i)+.5,v=p.getY(i)+.5,w=larg(v),q=s>0?u:1-u;p.setXYZ(i,s*(2.52-(1-q)*w),TOPO-ALT*(1-v),FZ+Math.sin(q*PI*13+.6*Math.sin(v*5))*.085*(.75+.25*w))}g.computeVertexNormals();J.add(malha(g,mc));
+    const c=malha(new T.TorusGeometry(1,.09,10,40),LATAO,s*2.27,TOPO-ALT*(1-PRE),FZ);c.scale.set(.29,.14,.32);c.rotation.set(PI/2,s*.22,0);J.add(c);
+    J.add(malha(new T.SphereGeometry(.12,18,14),LATAO,s*2.72,TOPO,FZ),malha(bloco(.06,.06,FZ,.01),LATAO,s*2.6,TOPO,FZ/2));for(let i=0;i<8;i++)J.add(malha(new T.TorusGeometry(.075,.014,8,18).rotateY(PI/2),LATAO,s*(1.28+i*.17),TOPO,FZ))}
+  const va=malha(new T.CylinderGeometry(.045,.045,5.4,14),LATAO,0,TOPO,FZ);va.rotation.z=PI/2;J.add(va)}
+  // três velas diferentes, juntas no meio do parapeito
+  {const chama=(x,y,z,e)=>{const c=malha(chamaGeo,CHAMA,x,y+.06*e,z,{sombra:false});c.scale.setScalar(e);J.add(c)},y=-2.13;
+  J.add(malha(new T.LatheGeometry([[0,0],[.15,0],[.155,.02],[.06,.05],[.03,.09],[.05,.13],[.028,.17],[.025,.3],[.05,.34],[.075,.36],[.075,.38],[0,.38]].map(q=>new T.Vector2(...q)),32),LATAO,-.42,y,.36),malha(new T.CylinderGeometry(.026,.036,.62,18),mat('#2f62a8',.5),-.42,y+.69,.36));chama(-.42,y+1.0,.36,1);
+  J.add(malha(new T.LatheGeometry([[0,0],[.15,0],[.155,.02],[.15,.37],[.135,.395],[.11,.385],[.04,.36],[0,.36]].map(q=>new T.Vector2(...q)),36),mat('#f3e6d2',.6,{emissive:'#ff9a4a',emissiveIntensity:.16}),-.04,y,.33));chama(-.04,y+.36,.33,1.25);
+  J.add(malha(new T.CylinderGeometry(.1,.1,.13,28),mat('#eef2f8',.6,{emissive:'#7fb0ff',emissiveIntensity:.25}),.3,y+.075,.4));const vd=malha(new T.LatheGeometry([[0,0],[.12,0],[.135,.03],[.145,.14],[.13,.27],[.138,.28]].map(q=>new T.Vector2(...q)),36),new T.MeshStandardMaterial({color:'#4d8be0',roughness:.08,metalness:.1,transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false}),.3,y,.4,{sombra:false});J.add(vd);chama(.3,y+.14,.4,.9)}
   // poltrona
-  const P=new T.Group(),mp=mat('#7d5038',.9),ma=mat('#704630',.92);P.add(malha(bloco(1.9,.55,1.7,.16),mp,0,.62),malha(bloco(1.45,.32,1.45,.14),ma,0,1.02,.1));const en=malha(bloco(1.9,1.9,.45,.2),mp,0,1.6,-.72);en.rotation.x=-.12;P.add(en);for(const s of[-1,1])P.add(malha(bloco(.4,.95,1.65,.17),mp,s*.88,1.02,.05));for(const [x,z] of[[-.8,.7],[.8,.7],[-.8,-.7],[.8,-.7]])P.add(malha(new T.CylinderGeometry(.06,.04,.4,10),mat('#2a140b'),x,.2,z));const al=malha(bloco(.85,.85,.26,.12),mat('#a3152a',.95),.1,1.62,-.32);al.rotation.set(-.25,.1,.25);P.add(al);const mn=malha(bloco(.5,.06,1.72,.03),mat('#e9dcc9',1),-.88,1.52,.07);P.add(mn,malha(bloco(.05,.7,1.72,.02),mat('#e9dcc9',1),-1.11,1.2,.07));P.position.set(5.2,0,-1.3);P.rotation.y=-.62;c.add(P);
+  const P=new T.Group(),mp=mat('#2b5590',.88),ma=mat('#244a80',.9);P.add(malha(bloco(1.9,.55,1.7,.16),mp,0,.62),malha(bloco(1.45,.32,1.45,.14),ma,0,1.02,.1));const en=malha(bloco(1.9,1.9,.45,.2),mp,0,1.6,-.72);en.rotation.x=-.12;P.add(en);for(const s of[-1,1])P.add(malha(bloco(.4,.95,1.65,.17),mp,s*.88,1.02,.05));for(const [x,z] of[[-.8,.7],[.8,.7],[-.8,-.7],[.8,-.7]])P.add(malha(new T.CylinderGeometry(.06,.04,.4,10),mat('#2a140b'),x,.2,z));const al=malha(bloco(.85,.85,.26,.12),mat('#a3152a',.95),.1,1.62,-.32);al.rotation.set(-.25,.1,.25);P.add(al);const mn=malha(bloco(.5,.06,1.72,.03),mat('#e9dcc9',1),-.88,1.52,.07);P.add(mn,malha(bloco(.05,.7,1.72,.02),mat('#e9dcc9',1),-1.11,1.2,.07));P.position.set(5.2,0,-1.3);P.rotation.y=-.62;c.add(P);
   // relógio de pé / estante lateral para telas largas
-  const E=new T.Group();E.add(malha(bloco(2.4,4.8,.7,.04),mat('#3a1d12',.7),0,2.4));for(let j=0;j<4;j++){E.add(malha(new T.BoxGeometry(2.14,1.0,.05),mat('#1b0c08',.95),0,.65+j*1.14,.34));let x=-1.02;while(x<.95){const w=R(.1,.22),h=R(.6,.86);R(5);x+=w}}semSorte(()=>livrosAgatha(E));E.position.set(-8.15,0,Z+.5);c.add(E);
+  const E=new T.Group();for(let j=0;j<4;j++){let x=-1.02;while(x<.95){const w=R(.1,.22),h=R(.6,.86);R(5);x+=w}}semSorte(()=>livrosAgatha(E));E.position.set(-8.15,0,Z+.5);c.add(E);
   // tapete, saia da árvore, presentes
   const tp=pintura(1024,1024,(x,w)=>{const m=w/2;const cs=[['#7c1c28',510],['#e6d3b2',478],['#7c1c28',462],['#234a45',420],['#e6d3b2',330],['#7c1c28',318]];cs.forEach(([k,r])=>{x.fillStyle=k;x.beginPath();x.arc(m,m,r,0,7);x.fill()});for(let i=0;i<40;i++){x.save();x.translate(m,m);x.rotate(i/40*2*PI);x.fillStyle='#e6d3b2';x.beginPath();x.moveTo(0,-405);x.lineTo(16,-375);x.lineTo(0,-345);x.lineTo(-16,-375);x.fill();x.restore()}for(let i=0;i<9000;i++){x.globalAlpha=.06;x.fillStyle=R()<.5?'#000':'#fff';x.fillRect(R(w),R(w),2,5)}});
   const ta=malha(new T.CircleGeometry(3.9,80),new T.MeshStandardMaterial({map:tp,roughness:1,transparent:true,alphaTest:.5}),0,.02,.3);ta.rotation.x=-PI/2;c.add(ta);
